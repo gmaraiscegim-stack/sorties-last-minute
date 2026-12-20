@@ -7,7 +7,7 @@ import type { Session } from '../shared/types';
 
 describe('zones métropolitaines', () => {
   it('expose des zones avec un centre et un rayon configurables', () => {
-    expect(metroAreas.length).toBeGreaterThanOrEqual(7);
+    expect(metroAreas).toHaveLength(8);
     for (const metro of metroAreas) {
       expect(metro.influenceRadiusKm).toBeGreaterThan(0);
       expect(getLocationsForMetro(metro.id).length).toBeGreaterThan(0);
@@ -24,6 +24,12 @@ describe('zones métropolitaines', () => {
   it('détecte Lyon depuis la Part-Dieu', () => {
     const detection = detectMetroArea({ latitude: 45.7606, longitude: 4.8593 });
     expect(detection?.metro.id).toBe('lyon');
+  });
+
+  it('détecte Rouen depuis le centre-ville', () => {
+    const detection = detectMetroArea({ latitude: 49.4431, longitude: 1.0993 });
+    expect(detection?.metro.id).toBe('rouen');
+    expect(detection?.distanceKm).toBeLessThan(0.1);
   });
 
   it('retourne null hors des zones configurées', () => {

@@ -9,6 +9,7 @@ export const metroAreas: MetroArea[] = [
   { id: 'bordeaux', name: 'Bordeaux & sa métropole', shortName: 'Bordeaux', center: { latitude: 44.8378, longitude: -0.5792 }, influenceRadiusKm: 35 },
   { id: 'lille', name: 'Lille & métropole européenne', shortName: 'Lille', center: { latitude: 50.6292, longitude: 3.0573 }, influenceRadiusKm: 35 },
   { id: 'nantes', name: 'Nantes & sa métropole', shortName: 'Nantes', center: { latitude: 47.2184, longitude: -1.5536 }, influenceRadiusKm: 30 },
+  { id: 'rouen', name: 'Rouen & sa métropole', shortName: 'Rouen', center: { latitude: 49.4431, longitude: 1.0993 }, influenceRadiusKm: 30 },
 ];
 
 export interface MetroDetection {

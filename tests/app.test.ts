@@ -122,10 +122,14 @@ describe('API des sessions', () => {
 
   it('expose les métropoles et filtre leurs points de départ', async () => {
     const metros = await request(app).get('/api/metros').expect(200);
-    expect(metros.body.length).toBeGreaterThanOrEqual(7);
+    expect(metros.body).toHaveLength(8);
+    expect(metros.body.map((metro: { id: string }) => metro.id)).toContain('rouen');
     const locations = await request(app).get('/api/locations?metroId=lyon').expect(200);
     expect(locations.body.length).toBeGreaterThan(0);
     expect(locations.body.every((location: { metroId: string }) => location.metroId === 'lyon')).toBe(true);
+    const rouenLocations = await request(app).get('/api/locations?metroId=rouen').expect(200);
+    expect(rouenLocations.body).toHaveLength(4);
+    expect(rouenLocations.body.every((location: { metroId: string }) => location.metroId === 'rouen')).toBe(true);
   });
 
   it('accepte une session multicité avec une position GPS dans la zone', async () => {
@@ -147,6 +151,29 @@ describe('API des sessions', () => {
     const details = response.body as SessionDetails;
     expect(details.metro.id).toBe('lyon');
     expect(details.results.every((result) => result.activity.metroId === 'lyon')).toBe(true);
+  });
+
+  it('accepte une session à Rouen avec une position GPS dans la zone', async () => {
+    const response = await request(app)
+      .post('/api/sessions')
+      .send({
+        ...input,
+        metroId: 'rouen',
+        participants: [
+          { name: 'Alice', locationId: 'rouen-centre' },
+          {
+            name: 'Bob',
+            locationId: 'gps',
+            customLocation: { label: 'Ma position', latitude: 49.4404, longitude: 1.0994, accuracy: 15 },
+          },
+        ],
+      })
+      .expect(201);
+    const details = response.body as SessionDetails;
+    expect(details.metro.id).toBe('rouen');
+    expect(details.results.length).toBeGreaterThan(0);
+    expect(details.results.every((result) => result.activity.metroId === 'rouen')).toBe(true);
+    expect(details.results.every((result) => result.travels.length === 2)).toBe(true);
   });
 
   it('arrondit les coordonnées GPS avant de les enregistrer dans la session', async () => {

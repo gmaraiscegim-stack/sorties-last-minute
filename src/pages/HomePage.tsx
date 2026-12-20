@@ -415,7 +415,7 @@ export default function HomePage() {
               <h2>Une vraie démo.<br />Pas de fausse disponibilité.</h2>
             </div>
             <div className="demo-section__copy">
-              <p>Cette version couvre <strong>sept zones métropolitaines</strong> avec des fiches de démonstration ; les établissements et leurs coordonnées hors Paris sont fictifs. La géolocalisation utilise les coordonnées de votre navigateur ; les tarifs, créneaux et temps de trajet restent des <strong>données de démonstration</strong>, pas des informations en temps réel.</p>
+              <p>Cette version couvre <strong>huit zones métropolitaines</strong> avec des fiches de démonstration ; les établissements et leurs coordonnées hors Paris sont fictifs. La géolocalisation utilise les coordonnées de votre navigateur ; les tarifs, créneaux et temps de trajet restent des <strong>données de démonstration</strong>, pas des informations en temps réel.</p>
               <p>Un lien externe permet de rechercher le lieu et de vérifier les informations réelles. La réservation n’est pas intégrée à cette démo.</p>
               <button className="button button--light" onClick={scrollToPlanner}>Essayer avec mon groupe <ArrowRight size={17} /></button>
             </div>
@@ -426,7 +426,7 @@ export default function HomePage() {
         <div className="container site-footer__inner">
           <Brand light />
           <p>Moins d’hésitation. Plus de souvenirs.</p>
-          <span>Prototype · 7 métropoles · 2026</span>
+          <span>Prototype · 8 métropoles · 2026</span>
         </div>
       </footer>
     </div>

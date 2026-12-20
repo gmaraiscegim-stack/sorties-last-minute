@@ -11,6 +11,7 @@ const metroSeeds = [
   { id: 'bordeaux', city: 'Bordeaux', latitude: 44.8378, longitude: -0.5792 },
   { id: 'lille', city: 'Lille', latitude: 50.6292, longitude: 3.0573 },
   { id: 'nantes', city: 'Nantes', latitude: 47.2184, longitude: -1.5536 },
+  { id: 'rouen', city: 'Rouen', latitude: 49.4431, longitude: 1.0993 },
 ];
 
 function mapsUrl(query: string): string {

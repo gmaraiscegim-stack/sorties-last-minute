@@ -4,7 +4,7 @@ MVP web pour trouver une sortie de dernière minute qui convient à tout un grou
 
 ## Périmètre de cette version
 
-- Démo pour 2 à 6 participants dans sept zones : Paris, Lyon, Marseille, Toulouse, Bordeaux, Lille et Nantes.
+- Démo pour 2 à 6 participants dans huit zones : Paris, Lyon, Marseille, Toulouse, Bordeaux, Lille, Nantes et Rouen.
 - Catégories : cinéma, restaurant et spa, ou toutes les catégories.
 - Points de départ prédéfinis propres à chaque zone, avec quatre propositions par métropole hors Paris et huit à Paris.
 - Géolocalisation navigateur facultative, ou sélection manuelle d’une agglomération et d’un point de départ.
@@ -18,7 +18,7 @@ MVP web pour trouver une sortie de dernière minute qui convient à tout un grou
 - Liens externes vers le site ou une recherche cartographique du lieu.
 - Sessions persistées dans un fichier JSON local.
 
-**Important : les tarifs, notes, créneaux, coordonnées des fiches et temps de trajet sont des données de démonstration.** Ils ne proviennent d’aucun flux en temps réel. Les fiches parisiennes sont illustratives ; les fiches des six autres métropoles sont explicitement fictives et leurs liens ouvrent une recherche cartographique de catégorie. Les informations réelles doivent être vérifiées via le lien externe. La réservation et le paiement ne sont pas intégrés.
+**Important : les tarifs, notes, créneaux, coordonnées des fiches et temps de trajet sont des données de démonstration.** Ils ne proviennent d’aucun flux en temps réel. Les fiches parisiennes sont illustratives ; les fiches des sept autres métropoles sont explicitement fictives et leurs liens ouvrent une recherche cartographique de catégorie. Les informations réelles doivent être vérifiées via le lien externe. La réservation et le paiement ne sont pas intégrés.
 
 Le vote ne comporte pas d’authentification : toute personne ayant le lien peut sélectionner un prénom et voter à sa place. Ces limites sont affichées dans l’interface.
 

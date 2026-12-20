@@ -33,6 +33,10 @@ export const locations: Location[] = [
   { id: 'nantes-commerce', metroId: 'nantes', name: 'Commerce', address: 'Place du Commerce', latitude: 47.2184, longitude: -1.5536 },
   { id: 'nantes-ile', metroId: 'nantes', name: 'Île de Nantes', address: 'Quai des Antilles', latitude: 47.2075, longitude: -1.5609 },
   { id: 'nantes-talensac', metroId: 'nantes', name: 'Talensac', address: 'Place de Talensac', latitude: 47.2125, longitude: -1.555 },
+  { id: 'rouen-centre', metroId: 'rouen', name: 'Rouen Centre', address: 'Place de l’Hôtel de Ville', latitude: 49.4431, longitude: 1.0993 },
+  { id: 'rouen-rive-droite', metroId: 'rouen', name: 'Rive-Droite', address: 'Gare de Rouen-Rive-Droite', latitude: 49.4453, longitude: 1.0994 },
+  { id: 'rouen-saint-sever', metroId: 'rouen', name: 'Saint-Sever', address: 'Quais de Seine — Saint-Sever', latitude: 49.4372, longitude: 1.0945 },
+  { id: 'rouen-mont-saint-aignan', metroId: 'rouen', name: 'Mont-Saint-Aignan', address: 'Centre-ville de Mont-Saint-Aignan', latitude: 49.4653, longitude: 1.0794 },
 ];
 
 export function getLocationsForMetro(metroId: string): Location[] {
