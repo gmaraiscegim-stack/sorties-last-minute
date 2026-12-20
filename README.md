@@ -73,6 +73,22 @@ npm start
 
 Puis ouvrir `http://127.0.0.1:3001`.
 
+## Préparer un test public sur Render
+
+Le fichier `render.yaml` décrit un service web Node.js unique qui sert le frontend et l’API. La version Node.js est fixée dans `.node-version`, le health check utilise `/api/health` et les déploiements automatiques sont désactivés avec `autoDeployTrigger: 'off'`.
+
+Pour tester une branche depuis le tableau de bord Render :
+
+1. Dans **New > Web Service**, connecter le dépôt GitHub et sélectionner la branche à tester.
+2. Choisir le runtime **Node**, le plan **Free** s’il est proposé et la région **Frankfurt**.
+3. Utiliser `npm ci --include=dev && npm run build` comme commande de build et `npm start` comme commande de démarrage.
+4. Ajouter `NODE_ENV=production` et `HOST=0.0.0.0`, puis indiquer `/api/health` comme chemin de health check.
+5. Désactiver **Auto-Deploy**, vérifier les réglages et lancer manuellement le déploiement. Render affiche ensuite l’URL HTTPS du service.
+
+**Validation requise avant la mise en ligne :** cette démo est publique et sans authentification. Toute personne ayant l’URL peut créer des sessions et voter ; toute personne ayant un lien de session peut accéder à ses données, y compris aux coordonnées GPS approximatives. Ne pas y saisir de données personnelles. Le plan gratuit peut mettre l’instance en veille et le stockage JSON local est éphémère : les sessions peuvent disparaître lors d’un redémarrage ou d’un redéploiement.
+
+En local, `HOST` vaut `127.0.0.1` par défaut. La valeur `0.0.0.0` du fichier Render est uniquement destinée au service hébergé par Render.
+
 ## Vérifications
 
 ```bash
@@ -87,8 +103,10 @@ Le workflow `.github/workflows/ci.yml` exécute ces vérifications sur les pull 
 ## Configuration
 
 - `PORT` : port HTTP, `3001` par défaut.
+- `HOST` : interface d’écoute, `127.0.0.1` par défaut ; Render utilise `0.0.0.0` pour son service hébergé.
 - `DATA_FILE` : chemin du fichier de persistance. Par défaut, `a-portee-sessions.json` dans le dossier temporaire du système.
 - `NODE_ENV=production` : active le service du build frontend par Express via `npm start`.
+- `.node-version` : version Node.js utilisée par Render, actuellement `22.24.0`.
 
 ## Structure
 

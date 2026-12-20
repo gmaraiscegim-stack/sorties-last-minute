@@ -5,6 +5,7 @@ import { createApp } from './app';
 import { SessionStore } from './store';
 
 const port = Number(process.env.PORT ?? 3001);
+const host = process.env.HOST || '127.0.0.1';
 const app = createApp(new SessionStore());
 
 if (process.env.NODE_ENV === 'production') {
@@ -22,6 +23,6 @@ if (process.env.NODE_ENV === 'production') {
   });
 }
 
-app.listen(port, '127.0.0.1', () => {
-  console.log(`À portée écoute sur http://127.0.0.1:${port}`);
+app.listen(port, host, () => {
+  console.log(`À portée écoute sur ${host}:${port}`);
 });
