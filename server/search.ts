@@ -1,23 +1,10 @@
+import { distanceInKm } from '../shared/geo';
 import { locations } from '../shared/locations';
-import type { Activity, ActivityResult, Session, TravelEstimate } from '../shared/types';
+import { getMetroArea, normalizeMetroId } from '../shared/metros';
+import type { Activity, ActivityResult, NormalizedSession, Session, SessionDetails, TravelEstimate } from '../shared/types';
 import { activities } from './data';
 
-interface Coordinates {
-  latitude: number;
-  longitude: number;
-}
-
-export function distanceInKm(from: Coordinates, to: Coordinates): number {
-  const earthRadiusKm = 6371;
-  const toRadians = (value: number) => (value * Math.PI) / 180;
-  const latitudeDelta = toRadians(to.latitude - from.latitude);
-  const longitudeDelta = toRadians(to.longitude - from.longitude);
-  const fromLatitude = toRadians(from.latitude);
-  const toLatitude = toRadians(to.latitude);
-  const haversine = Math.sin(latitudeDelta / 2) ** 2
-    + Math.cos(fromLatitude) * Math.cos(toLatitude) * Math.sin(longitudeDelta / 2) ** 2;
-  return 2 * earthRadiusKm * Math.asin(Math.sqrt(haversine));
-}
+export { distanceInKm } from '../shared/geo';
 
 export function estimateTransitMinutes(distanceKm: number): number {
   return Math.max(3, Math.round(4 + distanceKm * 3.2));
@@ -35,23 +22,36 @@ function scoreResult(result: Omit<ActivityResult, 'matchScore' | 'voteCount'>, b
   )));
 }
 
-export function getSessionDetails(session: Session): { session: Session; results: ActivityResult[] } {
+export function getSessionDetails(session: Session): SessionDetails {
+  const metroId = normalizeMetroId(session.metroId);
+  const metro = getMetroArea(metroId);
+  if (!metro) {
+    throw new Error(`Zone métropolitaine inconnue : ${metroId}`);
+  }
+  const normalizedSession: NormalizedSession = {
+    ...session,
+    metroId,
+    city: session.city ?? metro.shortName,
+  };
   const results: ActivityResult[] = [];
 
   for (const activity of activities) {
-    if (session.preferences.category !== 'all' && activity.category !== session.preferences.category) {
+    if (activity.metroId !== metroId) {
       continue;
     }
-    if (activity.price > session.preferences.budget) {
+    if (normalizedSession.preferences.category !== 'all' && activity.category !== normalizedSession.preferences.category) {
       continue;
     }
-    const slot = nextSlot(activity, session.preferences.time);
+    if (activity.price > normalizedSession.preferences.budget) {
+      continue;
+    }
+    const slot = nextSlot(activity, normalizedSession.preferences.time);
     if (!slot) {
       continue;
     }
 
-    const travels: TravelEstimate[] = session.participants.map((participant) => {
-      const location = locations.find((item) => item.id === participant.locationId);
+    const travels: TravelEstimate[] = normalizedSession.participants.map((participant) => {
+      const location = participant.customLocation ?? locations.find((item) => item.id === participant.locationId);
       if (!location) {
         throw new Error(`Lieu inconnu : ${participant.locationId}`);
       }
@@ -64,7 +64,7 @@ export function getSessionDetails(session: Session): { session: Session; results
       };
     });
     const maxTravelMinutes = Math.max(...travels.map((travel) => travel.minutes));
-    if (maxTravelMinutes > session.preferences.maxMinutes) {
+    if (maxTravelMinutes > normalizedSession.preferences.maxMinutes) {
       continue;
     }
 
@@ -72,18 +72,18 @@ export function getSessionDetails(session: Session): { session: Session; results
       activity,
       travels,
       maxTravelMinutes,
-      totalPrice: activity.price * session.participants.length,
+      totalPrice: activity.price * normalizedSession.participants.length,
       nextSlot: slot,
     };
     results.push({
       ...baseResult,
-      matchScore: scoreResult(baseResult, session.preferences.budget, activity.rating),
-      voteCount: session.votes.filter((vote) => vote.activityId === activity.id).length,
+      matchScore: scoreResult(baseResult, normalizedSession.preferences.budget, activity.rating),
+      voteCount: normalizedSession.votes.filter((vote) => vote.activityId === activity.id).length,
     });
   }
 
   results.sort((left, right) => right.voteCount - left.voteCount
     || right.matchScore - left.matchScore
     || left.maxTravelMinutes - right.maxTravelMinutes);
-  return { session, results };
+  return { session: normalizedSession, results, metro };
 }

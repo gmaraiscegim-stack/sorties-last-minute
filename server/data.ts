@@ -1,6 +1,7 @@
 import type { Activity } from '../shared/types';
+import { additionalActivities } from './metro-data';
 
-export const activities: Activity[] = [
+const parisActivities: Array<Omit<Activity, 'metroId'>> = [
   {
     id: 'pathe-palace',
     name: 'Pathé Palace',
@@ -193,4 +194,9 @@ export const activities: Activity[] = [
     reservationUrl: 'https://www.google.com/maps/search/Les+Bains+du+Marais+Paris',
     color: '#ffebcf',
   },
+];
+
+export const activities: Activity[] = [
+  ...parisActivities.map((activity) => ({ ...activity, metroId: 'paris' })),
+  ...additionalActivities,
 ];

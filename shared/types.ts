@@ -3,17 +3,27 @@ export const categories = ['cinema', 'restaurant', 'spa'] as const;
 export type Category = (typeof categories)[number];
 export type CategoryFilter = Category | 'all';
 
-export interface Location {
+export interface Coordinates {
+  latitude: number;
+  longitude: number;
+}
+
+export interface Location extends Coordinates {
   id: string;
   name: string;
   address: string;
-  latitude: number;
-  longitude: number;
+  metroId: string;
+}
+
+export interface CustomLocation extends Coordinates {
+  label: string;
+  accuracy?: number;
 }
 
 export interface ParticipantInput {
   name: string;
   locationId: string;
+  customLocation?: CustomLocation;
 }
 
 export interface Participant extends ParticipantInput {
@@ -29,6 +39,7 @@ export interface Preferences {
 }
 
 export interface SessionInput {
+  metroId?: string;
   participants: ParticipantInput[];
   preferences: Preferences;
 }
@@ -41,20 +52,33 @@ export interface Vote {
 export interface Session {
   id: string;
   createdAt: string;
-  city: 'Paris';
+  metroId?: string;
+  city?: string;
   participants: Participant[];
   preferences: Preferences;
   votes: Vote[];
 }
 
-export interface Activity {
+export interface NormalizedSession extends Session {
+  metroId: string;
+  city: string;
+}
+
+export interface MetroArea {
   id: string;
+  name: string;
+  shortName: string;
+  center: Coordinates;
+  influenceRadiusKm: number;
+}
+
+export interface Activity extends Coordinates {
+  id: string;
+  metroId: string;
   name: string;
   category: Category;
   description: string;
   address: string;
-  latitude: number;
-  longitude: number;
   price: number;
   durationMinutes: number;
   rating: number;
@@ -82,6 +106,7 @@ export interface ActivityResult {
 }
 
 export interface SessionDetails {
-  session: Session;
+  session: NormalizedSession;
   results: ActivityResult[];
+  metro: MetroArea;
 }

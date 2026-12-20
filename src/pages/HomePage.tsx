@@ -4,6 +4,8 @@ import {
   Check,
   ChevronDown,
   Clock3,
+  Crosshair,
+  Loader2,
   MapPin,
   Minus,
   Plus,
@@ -19,9 +21,11 @@ import { createSession } from '../api';
 import CategoryIcon from '../components/CategoryIcon';
 import Header from '../components/Header';
 import Brand from '../components/Brand';
-import { locations } from '../../shared/locations';
-import type { CategoryFilter, ParticipantInput } from '../../shared/types';
-import { categoryLabels, today } from '../utils';
+import { distanceInKm, roundCoordinate } from '../../shared/geo';
+import { getLocationsForMetro } from '../../shared/locations';
+import { detectMetroArea, getMetroArea, metroAreas, type MetroDetection } from '../../shared/metros';
+import type { CategoryFilter, CustomLocation, ParticipantInput } from '../../shared/types';
+import { today } from '../utils';
 
 const categoryOptions: { id: CategoryFilter; label: string; caption: string }[] = [
   { id: 'all', label: 'Surprise', caption: 'Toutes les idées' },
@@ -32,12 +36,38 @@ const categoryOptions: { id: CategoryFilter; label: string; caption: string }[] 
 
 const avatarColors = ['#dce8ff', '#ffe1d5', '#dff1e5', '#eee1f7', '#fff0c7', '#dceff0'];
 
+function defaultLocationId(zoneId: string, index: number): string {
+  const zoneLocations = getLocationsForMetro(zoneId);
+  return zoneLocations[index % zoneLocations.length]?.id ?? '';
+}
+
+function isParticipantInMetro(participant: ParticipantInput, zoneId: string): boolean {
+  const zone = getMetroArea(zoneId);
+  if (!zone) {
+    return false;
+  }
+  if (participant.customLocation) {
+    return participant.locationId === 'gps'
+      && distanceInKm(participant.customLocation, zone.center) <= zone.influenceRadiusKm;
+  }
+  return getLocationsForMetro(zoneId).some((location) => location.id === participant.locationId);
+}
+
+function reconcileParticipants(current: ParticipantInput[], zoneId: string): ParticipantInput[] {
+  return current.map((participant, index) => (isParticipantInMetro(participant, zoneId)
+    ? participant
+    : { ...participant, locationId: defaultLocationId(zoneId, index), customLocation: undefined }));
+}
+
 export default function HomePage() {
   const navigate = useNavigate();
+  const [metroId, setMetroId] = useState('paris');
   const [participants, setParticipants] = useState<ParticipantInput[]>([
     { name: '', locationId: 'republique' },
     { name: '', locationId: 'bastille' },
   ]);
+  const [locatingIndex, setLocatingIndex] = useState<number | null>(null);
+  const [detection, setDetection] = useState<MetroDetection | null>(null);
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [maxMinutes, setMaxMinutes] = useState(30);
   const [budget, setBudget] = useState(80);
@@ -48,20 +78,77 @@ export default function HomePage() {
 
   const canAddParticipant = participants.length < 6;
   const participantCountLabel = useMemo(() => `${participants.length} personnes`, [participants.length]);
+  const metro = getMetroArea(metroId) ?? metroAreas[0];
+  const metroLocations = getLocationsForMetro(metro.id);
+
+  const changeMetro = (zoneId: string) => {
+    setMetroId(zoneId);
+    setDetection(null);
+    setError('');
+    setParticipants((current) => reconcileParticipants(current, zoneId));
+  };
 
   const scrollToPlanner = () => {
     document.getElementById('planner')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const updateParticipant = (index: number, field: keyof ParticipantInput, value: string) => {
+  const updateParticipant = (index: number, field: 'name' | 'locationId', value: string) => {
+    if (field === 'locationId') {
+      setDetection(null);
+    }
     setParticipants((current) => current.map((participant, participantIndex) => (
-      participantIndex === index ? { ...participant, [field]: value } : participant
+      participantIndex === index
+        ? { ...participant, [field]: value, ...(field === 'locationId' ? { customLocation: undefined } : {}) }
+        : participant
     )));
+  };
+
+  const locateParticipant = (index: number) => {
+    setError('');
+    setDetection(null);
+    if (!navigator.geolocation) {
+      setError('La géolocalisation n’est pas disponible sur ce navigateur. Choisissez un point de départ manuellement.');
+      return;
+    }
+    setLocatingIndex(index);
+    navigator.geolocation.getCurrentPosition((position) => {
+      const customLocation: CustomLocation = {
+        label: 'Ma position',
+        latitude: roundCoordinate(position.coords.latitude),
+        longitude: roundCoordinate(position.coords.longitude),
+        accuracy: Math.round(position.coords.accuracy),
+      };
+      const detected = detectMetroArea(customLocation);
+      if (!detected) {
+        setError('Votre position est hors des zones métropolitaines disponibles. Choisissez une agglomération manuellement.');
+        setLocatingIndex(null);
+        return;
+      }
+      setDetection(detected);
+      setMetroId(detected.metro.id);
+      setParticipants((current) => reconcileParticipants(current, detected.metro.id).map((participant, participantIndex) => (
+        participantIndex === index
+          ? { ...participant, locationId: 'gps', customLocation }
+          : participant
+      )));
+      setLocatingIndex(null);
+    }, (geoError) => {
+      const messages: Record<number, string> = {
+        1: 'L’autorisation de localisation a été refusée. Vous pouvez choisir un point de départ manuellement.',
+        2: 'Votre position est momentanément indisponible. Réessayez ou choisissez un point manuellement.',
+        3: 'La localisation a pris trop de temps. Réessayez ou choisissez un point manuellement.',
+      };
+      setError(messages[geoError.code] ?? 'Impossible de vous localiser. Choisissez un point de départ manuellement.');
+      setLocatingIndex(null);
+    }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
   };
 
   const addParticipant = () => {
     if (!canAddParticipant) return;
-    setParticipants((current) => [...current, { name: '', locationId: 'chatelet' }]);
+    setParticipants((current) => [...current, {
+      name: '',
+      locationId: defaultLocationId(metro.id, current.length),
+    }]);
   };
 
   const removeParticipant = (index: number) => {
@@ -76,9 +163,14 @@ export default function HomePage() {
       setError('Ajoutez le prénom de chaque participant pour continuer.');
       return;
     }
+    if (participants.some((participant) => !participant.locationId)) {
+      setError('Choisissez un point de départ pour chaque participant.');
+      return;
+    }
     setSubmitting(true);
     try {
       const details = await createSession({
+        metroId: metro.id,
         participants: participants.map((participant) => ({ ...participant, name: participant.name.trim() })),
         preferences: { category, maxMinutes, budget, date, time },
       });
@@ -101,12 +193,12 @@ export default function HomePage() {
               <div className="eyebrow"><Sparkles size={15} /> La sortie improvisée, enfin simple</div>
               <h1>Moins de débat.<br /><span>Plus de sorties.</span></h1>
               <p className="hero__lead">
-                Trouvez une activité qui plaît à tout le monde, accessible depuis chez chacun et disponible tout de suite.
+                Trouvez une activité qui plaît à tout le groupe, à une distance compatible avec le trajet de chacun.
               </p>
               <div className="hero__proofs">
                 <span><Check size={15} /> Sans inscription</span>
                 <span><Check size={15} /> 2 à 6 personnes</span>
-                <span><Check size={15} /> Réservation en un clic</span>
+                <span><Check size={15} /> Shortlist partagée</span>
               </div>
               <div className="hero__note">
                 <div className="avatar-stack" aria-hidden="true">
@@ -124,8 +216,29 @@ export default function HomePage() {
                   <span className="section-kicker">Votre prochaine sortie</span>
                   <h2>On se retrouve où ?</h2>
                 </div>
-                <span className="demo-badge">Démo · Paris</span>
+                <span className="demo-badge">Démo · {metro.shortName}</span>
               </div>
+
+              <fieldset className="form-section metro-section">
+                <legend><MapPin size={17} /> Zone de recherche</legend>
+                <div className="metro-controls">
+                  <div className="select-wrap metro-select">
+                    <MapPin size={15} />
+                    <select value={metro.id} onChange={(event) => changeMetro(event.target.value)} aria-label="Agglomération de recherche" disabled={locatingIndex !== null}>
+                      {metroAreas.map((area) => (
+                        <option value={area.id} key={area.id}>{area.name}</option>
+                      ))}
+                    </select>
+                    <ChevronDown size={14} />
+                  </div>
+                  <button className="button button--outline geo-button" type="button" onClick={() => locateParticipant(0)} disabled={locatingIndex !== null}>
+                    {locatingIndex === 0 ? <Loader2 className="spin" size={16} /> : <Crosshair size={16} />}
+                    {locatingIndex === 0 ? 'Localisation…' : 'Autour de moi'}
+                  </button>
+                </div>
+                <p className="metro-hint">{metro.name} · rayon d’influence de {metro.influenceRadiusKm} km autour du centre.</p>
+                {detection && <p className="detection-success"><Check size={14} /> Zone détectée : {detection.metro.shortName}, à {detection.distanceKm.toFixed(1)} km du centre.</p>}
+              </fieldset>
 
               <fieldset className="form-section">
                 <legend><Users size={17} /> Qui participe ? <span>{participantCountLabel}</span></legend>
@@ -148,11 +261,12 @@ export default function HomePage() {
                         <div className="select-wrap">
                           <MapPin size={14} />
                           <select
-                            value={participant.locationId}
+                            value={participant.customLocation ? 'gps' : participant.locationId}
                             onChange={(event) => updateParticipant(index, 'locationId', event.target.value)}
                             aria-label={`Départ de ${participant.name || `participant ${index + 1}`}`}
                           >
-                            {locations.map((location) => (
+                            {participant.customLocation && <option value="gps" disabled>Ma position (GPS)</option>}
+                            {metroLocations.map((location) => (
                               <option value={location.id} key={location.id}>Départ : {location.name}</option>
                             ))}
                           </select>
@@ -160,16 +274,26 @@ export default function HomePage() {
                         </div>
                       </div>
                       <button
+                        className="icon-button participant-locate"
+                        type="button"
+                        onClick={() => locateParticipant(index)}
+                        disabled={locatingIndex !== null}
+                        aria-label={`Utiliser la position GPS de ${participant.name || `participant ${index + 1}`}`}
+                        title="Utiliser ma position"
+                      >
+                        {locatingIndex === index ? <Loader2 className="spin" size={15} /> : <Crosshair size={15} />}
+                      </button>
+                      <button
                         className="icon-button participant-remove"
                         type="button"
                         onClick={() => removeParticipant(index)}
-                        disabled={participants.length <= 2}
+                        disabled={participants.length <= 2 || locatingIndex !== null}
                         aria-label={`Retirer le participant ${index + 1}`}
                       ><Minus size={15} /></button>
                     </div>
                   ))}
                 </div>
-                <button className="add-participant" type="button" onClick={addParticipant} disabled={!canAddParticipant}>
+                <button className="add-participant" type="button" onClick={addParticipant} disabled={!canAddParticipant || locatingIndex !== null}>
                   <Plus size={15} /> Ajouter une personne <span>{participants.length}/6</span>
                 </button>
               </fieldset>
@@ -235,12 +359,12 @@ export default function HomePage() {
               </div>
 
               {error && <p className="form-error" role="alert">{error}</p>}
-              <button className="button button--primary button--full planner-submit" type="submit" disabled={submitting}>
+              <button className="button button--primary button--full planner-submit" type="submit" disabled={submitting || locatingIndex !== null}>
                 {submitting ? <span className="spinner" /> : <Search size={18} />}
                 {submitting ? 'Recherche en cours…' : 'Trouver nos idées'}
                 {!submitting && <ArrowRight size={18} />}
               </button>
-              <p className="planner-card__footnote"><ShieldCheck size={13} /> Gratuit, sans compte. Vos prénoms servent uniquement au vote.</p>
+              <p className="planner-card__footnote"><ShieldCheck size={13} /> Gratuit, sans compte. Le GPS est activé à votre demande ; des coordonnées approximatives (arrondies à environ 100 m) sont enregistrées dans la session partagée pour calculer les trajets. GPS nécessite HTTPS ou localhost.</p>
             </form>
           </div>
         </section>
@@ -258,7 +382,7 @@ export default function HomePage() {
           <div className="container">
             <div className="section-heading">
               <span className="section-kicker">Simple comme bonjour</span>
-              <h2>Du “on fait quoi ?”<br />au “c’est réservé”.</h2>
+              <h2>Du “on fait quoi ?”<br />au “c’est décidé”.</h2>
               <p>Trois étapes, quelques minutes, et surtout beaucoup moins de messages dans le groupe.</p>
             </div>
             <div className="steps-grid">
@@ -278,7 +402,7 @@ export default function HomePage() {
                 <span className="step-number">03</span>
                 <div className="step-icon step-icon--lilac"><MapPin size={25} /></div>
                 <h3>Vous n’avez plus qu’à y aller</h3>
-                <p>Consultez le créneau retenu, ouvrez le site du lieu et confirmez la réservation ensemble.</p>
+                <p>Consultez le créneau retenu, puis ouvrez le lien externe pour vérifier les informations et organiser la suite.</p>
               </article>
             </div>
           </div>
@@ -291,8 +415,8 @@ export default function HomePage() {
               <h2>Une vraie démo.<br />Pas de fausse disponibilité.</h2>
             </div>
             <div className="demo-section__copy">
-              <p>Cette version fonctionne à Paris avec des établissements réels. Les tarifs, créneaux et temps de trajet sont des <strong>données de démonstration</strong>, pas des informations en temps réel.</p>
-              <p>Le site du lieu s’ouvre pour vérifier les vraies disponibilités et finaliser la réservation.</p>
+              <p>Cette version couvre <strong>sept zones métropolitaines</strong> avec des fiches de démonstration ; les établissements et leurs coordonnées hors Paris sont fictifs. La géolocalisation utilise les coordonnées de votre navigateur ; les tarifs, créneaux et temps de trajet restent des <strong>données de démonstration</strong>, pas des informations en temps réel.</p>
+              <p>Un lien externe permet de rechercher le lieu et de vérifier les informations réelles. La réservation n’est pas intégrée à cette démo.</p>
               <button className="button button--light" onClick={scrollToPlanner}>Essayer avec mon groupe <ArrowRight size={17} /></button>
             </div>
           </div>
@@ -302,7 +426,7 @@ export default function HomePage() {
         <div className="container site-footer__inner">
           <Brand light />
           <p>Moins d’hésitation. Plus de souvenirs.</p>
-          <span>Prototype · Paris · 2026</span>
+          <span>Prototype · 7 métropoles · 2026</span>
         </div>
       </footer>
     </div>

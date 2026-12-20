@@ -138,7 +138,7 @@ export default function SessionPage() {
       <header className="session-header">
         <div className="container session-header__inner">
           <Brand />
-          <span className="session-header__demo"><span /> Démo Paris</span>
+          <span className="session-header__demo"><span /> Démo · {details.metro.shortName}</span>
           <Link to="/" className="button button--small button--outline"><ArrowLeft size={15} /> Nouvelle recherche</Link>
         </div>
       </header>
@@ -147,7 +147,7 @@ export default function SessionPage() {
         <section className="session-intro">
           <div>
             <Link to="/" className="back-link"><ArrowLeft size={14} /> Modifier la recherche</Link>
-            <div className="eyebrow"><Sparkles size={15} /> Votre shortlist est prête</div>
+            <div className="eyebrow"><Sparkles size={15} /> Votre shortlist · {details.metro.name}</div>
             <h1>{consensus ? 'C’est décidé !' : 'À vous de choisir.'}</h1>
             <p>{consensus
               ? `${session.participants.length} avis, une seule envie : ${consensus.activity.name}.`
@@ -160,6 +160,7 @@ export default function SessionPage() {
         </section>
 
         <section className="session-summary" aria-label="Résumé de la recherche">
+          <div className="summary-item"><MapPin size={18} /><span>Zone métropolitaine<strong>{details.metro.shortName} · rayon {details.metro.influenceRadiusKm} km</strong></span></div>
           <div className="summary-item"><Clock3 size={18} /><span>{formatDate(session.preferences.date)}<strong>à partir de {session.preferences.time}</strong></span></div>
           <div className="summary-item"><Navigation size={18} /><span>Trajet maximum<strong>{session.preferences.maxMinutes} min par personne</strong></span></div>
           <div className="summary-item"><WalletCards size={18} /><span>Budget maximum<strong>{formatPrice(session.preferences.budget)} / personne</strong></span></div>
@@ -171,7 +172,7 @@ export default function SessionPage() {
             <span className="consensus-banner__icon"><CheckCircle2 size={28} /></span>
             <div><span>Le groupe est unanime</span><h2>{consensus.activity.name} · {consensus.nextSlot}</h2></div>
             <a className="button button--primary" href={consensus.activity.reservationUrl} target="_blank" rel="noreferrer">
-              Vérifier et réserver <ArrowUpRight size={17} />
+              Ouvrir le lien du lieu <ArrowUpRight size={17} />
             </a>
           </section>
         )}
@@ -269,7 +270,7 @@ export default function SessionPage() {
               <button className="button button--outline button--full" onClick={copyShareUrl}>{copied ? 'Lien copié !' : 'Copier le lien d’invitation'}</button>
             </section>
 
-            <div className="sidebar-disclaimer"><Info size={16} /><p><strong>Données de démonstration.</strong> Tarifs, créneaux et trajets sont estimatifs. Vérifiez les informations réelles sur le site du lieu.</p></div>
+            <div className="sidebar-disclaimer"><Info size={16} /><p><strong>Données de démonstration.</strong> Tarifs, créneaux et trajets sont estimatifs. Vérifiez les informations réelles via le lien externe.</p></div>
           </aside>
         </div>
       </main>
@@ -343,10 +344,10 @@ function ActivityCard({ result, rank, isLeading, currentVote, currentParticipant
             {voting ? 'Enregistrement…' : currentVote ? `Vote de ${currentParticipantName} enregistré` : 'Voter pour cette idée'}
           </button>
           <a className="button button--outline reservation-link" href={activity.reservationUrl} target="_blank" rel="noreferrer">
-            Voir & réserver <ExternalLink size={15} />
+            Ouvrir le lien du lieu <ExternalLink size={15} />
           </a>
         </div>
-        <p className="activity-disclaimer">Créneau et tarif indicatifs · Disponibilité réelle à confirmer sur le site du lieu.</p>
+        <p className="activity-disclaimer">Créneau et tarif indicatifs · Informations réelles à vérifier via le lien externe.</p>
       </div>
     </article>
   );

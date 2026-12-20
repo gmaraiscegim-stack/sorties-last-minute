@@ -1,21 +1,47 @@
 # À portée
 
-MVP web pour trouver une sortie de dernière minute qui convient à tout un groupe. Les participants définissent leur point de départ, le trajet maximum, le budget, la catégorie et l’horaire. L’application calcule une shortlist, puis chacun vote depuis un lien partagé avant d’ouvrir le site du lieu pour réserver.
+MVP web pour trouver une sortie de dernière minute qui convient à tout un groupe. Les participants définissent leur point de départ, le trajet maximum, le budget, la catégorie et l’horaire. L’application calcule une shortlist, puis chacun vote depuis un lien partagé avant d’ouvrir un lien externe vers le lieu.
 
 ## Périmètre de cette version
 
-- Démo limitée à Paris, pour 2 à 6 participants.
+- Démo pour 2 à 6 participants dans sept zones : Paris, Lyon, Marseille, Toulouse, Bordeaux, Lille et Nantes.
 - Catégories : cinéma, restaurant et spa, ou toutes les catégories.
-- Huit points de départ parisiens prédéfinis.
+- Points de départ prédéfinis propres à chaque zone, avec quatre propositions par métropole hors Paris et huit à Paris.
+- Géolocalisation navigateur facultative, ou sélection manuelle d’une agglomération et d’un point de départ.
+- Détection de la zone configurée la plus proche lorsque la position GPS se trouve dans son rayon d’influence.
 - Calcul estimatif des distances et temps de trajet pour chaque participant.
 - Filtres par catégorie, budget, trajet maximal et prochain créneau.
+- Activités filtrées selon la métropole de la session.
 - Session partageable par URL, vote modifiable et suppression du vote.
 - Classement par correspondance, votes, trajet ou prix.
 - Détection du consensus lorsque tous les participants votent pour la même activité.
-- Liens externes vers les sites des établissements.
+- Liens externes vers le site ou une recherche cartographique du lieu.
 - Sessions persistées dans un fichier JSON local.
 
-**Important : les tarifs, notes, créneaux et temps de trajet sont des données de démonstration.** Ils ne proviennent d’aucun flux en temps réel. Les établissements et liens sont fournis à titre illustratif ; les informations réelles doivent être vérifiées sur le site du lieu. Le vote ne comporte pas d’authentification : toute personne ayant le lien peut sélectionner un prénom et voter à sa place. Ces limites sont affichées dans l’interface.
+**Important : les tarifs, notes, créneaux, coordonnées des fiches et temps de trajet sont des données de démonstration.** Ils ne proviennent d’aucun flux en temps réel. Les fiches parisiennes sont illustratives ; les fiches des six autres métropoles sont explicitement fictives et leurs liens ouvrent une recherche cartographique de catégorie. Les informations réelles doivent être vérifiées via le lien externe. La réservation et le paiement ne sont pas intégrés.
+
+Le vote ne comporte pas d’authentification : toute personne ayant le lien peut sélectionner un prénom et voter à sa place. Ces limites sont affichées dans l’interface.
+
+## Géolocalisation et zones métropolitaines
+
+Le bouton **Autour de moi** ou le bouton GPS d’un participant demande l’autorisation du navigateur. Aucune position n’est collectée sans cette action. La position est comparée aux centres configurés dans `shared/metros.ts` ; la zone la plus proche est retenue si sa distance est inférieure ou égale à `influenceRadiusKm`. Ces rayons sont des zones de démonstration configurables, pas des limites administratives officielles.
+
+Si la position est hors des zones disponibles, si l’autorisation est refusée ou si le navigateur ne fournit pas la géolocalisation, l’utilisateur peut choisir manuellement une agglomération et un point de départ. La géolocalisation nécessite un contexte sécurisé : HTTPS ou `localhost`.
+
+Les coordonnées sont arrondies à trois décimales, soit environ 100 m, avant validation et enregistrement. Elles sont transmises à l’API et conservées dans la session partagée pour calculer les trajets ; toute personne ayant accès à cette session peut donc accéder aux données qu’elle contient. Les temps de trajet restent des estimations démonstratives et n’utilisent pas les transports en commun réels.
+
+### Gérer les agglomérations
+
+La configuration centrale se trouve dans `shared/metros.ts` :
+
+- `id` : identifiant utilisé par les lieux, activités et sessions ;
+- `name` et `shortName` : libellés affichés ;
+- `center` : latitude et longitude du centre de référence ;
+- `influenceRadiusKm` : rayon de détection et de validation GPS.
+
+Pour ajouter une zone, il faut également ajouter ses points de départ dans `shared/locations.ts` et ses activités dans `server/data.ts` ou `server/metro-data.ts`. L’API expose `GET /api/metros` et `GET /api/locations?metroId=lyon`. Il n’y a pas encore d’interface d’administration CRUD : la gestion des zones est actuellement une configuration de code.
+
+Les anciennes requêtes API sans `metroId` et les anciennes sessions JSON sans zone sont compatibles : elles sont normalisées sur Paris.
 
 ## Stack
 
@@ -53,7 +79,10 @@ Puis ouvrir `http://127.0.0.1:3001`.
 npm run typecheck
 npm test
 npm run build
+npm audit --audit-level=high
 ```
+
+Le workflow `.github/workflows/ci.yml` exécute ces vérifications sur les pull requests et sur `main`.
 
 ## Configuration
 
@@ -65,11 +94,12 @@ npm run build
 
 - `src/` : pages, composants et styles React.
 - `server/` : API, données de démo, moteur de recherche et persistance.
-- `shared/` : types et lieux partagés entre le client et le serveur.
+- `shared/` : types, coordonnées, zones et lieux partagés entre le client et le serveur.
 - `tests/` : tests unitaires et tests d’intégration de l’API.
 
 ## Prochaines étapes hors MVP
 
+- Interface d’administration pour gérer les zones, les lieux et les activités.
 - Géocodage d’adresses et temps de transport temps réel via un fournisseur de mobilité.
 - Flux de disponibilités et tarifs vérifiés avec les partenaires.
 - Comptes ou liens de vote individuels non usurpables.

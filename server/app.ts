@@ -1,13 +1,24 @@
 import express, { type ErrorRequestHandler } from 'express';
 import { z } from 'zod';
+import { distanceInKm, roundCoordinate } from '../shared/geo';
 import { locations } from '../shared/locations';
+import { getMetroArea, metroAreas, normalizeMetroId } from '../shared/metros';
 import { getSessionDetails } from './search';
 import { SessionStore } from './store';
 
+const customLocationSchema = z.object({
+  label: z.string().trim().min(1).max(80),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  accuracy: z.number().min(0).max(100000).optional(),
+});
+
 const sessionInputSchema = z.object({
+  metroId: z.string().min(1).optional(),
   participants: z.array(z.object({
     name: z.string().trim().min(1).max(40),
-    locationId: z.string(),
+    locationId: z.string().min(1),
+    customLocation: customLocationSchema.optional(),
   })).min(2).max(6),
   preferences: z.object({
     category: z.enum(['all', 'cinema', 'restaurant', 'spa']),
@@ -17,11 +28,38 @@ const sessionInputSchema = z.object({
     time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   }),
 }).superRefine((input, context) => {
+  const metroId = normalizeMetroId(input.metroId);
+  const metro = getMetroArea(metroId);
+  if (!metro) {
+    context.addIssue({ code: 'custom', message: 'Zone métropolitaine inconnue', path: ['metroId'] });
+  }
   input.participants.forEach((participant, index) => {
-    if (!locations.some((location) => location.id === participant.locationId)) {
+    if (participant.customLocation) {
+      if (participant.locationId !== 'gps') {
+        context.addIssue({
+          code: 'custom',
+          message: 'Une position GPS doit utiliser le lieu de départ gps',
+          path: ['participants', index, 'locationId'],
+        });
+      }
+      const roundedLocation = {
+        latitude: roundCoordinate(participant.customLocation.latitude),
+        longitude: roundCoordinate(participant.customLocation.longitude),
+      };
+      if (metro && distanceInKm(roundedLocation, metro.center) > metro.influenceRadiusKm) {
+        context.addIssue({
+          code: 'custom',
+          message: 'La position GPS doit se trouver dans la zone métropolitaine choisie',
+          path: ['participants', index, 'customLocation'],
+        });
+      }
+      return;
+    }
+    const location = locations.find((item) => item.id === participant.locationId);
+    if (!location || location.metroId !== metroId) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Lieu de départ inconnu',
+        code: 'custom',
+        message: 'Le lieu de départ doit appartenir à la zone métropolitaine',
         path: ['participants', index, 'locationId'],
       });
     }
@@ -42,14 +80,27 @@ export function createApp(store: SessionStore) {
     response.json({ status: 'ok' });
   });
 
-  app.get('/api/locations', (_request, response) => {
-    response.json(locations);
+  app.get('/api/metros', (_request, response) => {
+    response.json(metroAreas);
+  });
+
+  app.get('/api/locations', (request, response) => {
+    const requestedMetro = typeof request.query.metroId === 'string' ? request.query.metroId : normalizeMetroId();
+    if (requestedMetro === 'all') {
+      response.json(locations);
+      return;
+    }
+    if (!getMetroArea(requestedMetro)) {
+      response.status(400).json({ error: 'Zone métropolitaine inconnue.' });
+      return;
+    }
+    response.json(locations.filter((location) => location.metroId === requestedMetro));
   });
 
   app.post('/api/sessions', (request, response) => {
     const parsed = sessionInputSchema.safeParse(request.body);
     if (!parsed.success) {
-      response.status(400).json({ error: 'Vérifiez les participants, les lieux et vos préférences.' });
+      response.status(400).json({ error: 'Vérifiez la zone, les participants, les lieux et vos préférences.' });
       return;
     }
     const session = store.create(parsed.data);

@@ -6,6 +6,7 @@ function makeSession(overrides: Partial<Session> = {}): Session {
   return {
     id: 'test-session',
     createdAt: '2026-01-01T12:00:00.000Z',
+    metroId: 'paris',
     city: 'Paris',
     participants: [
       { id: 'alice-id', name: 'Alice', locationId: 'republique' },

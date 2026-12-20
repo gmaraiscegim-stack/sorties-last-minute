@@ -456,6 +456,60 @@ select:focus-visible {
   font-weight: 500;
 }
 
+.metro-section {
+  padding: 12px;
+  background: #f5f8f1;
+  border: 1px solid #e2e9dc;
+  border-radius: 12px;
+}
+
+.metro-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.metro-select {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #dfe6da;
+  border-radius: 9px;
+}
+
+.metro-select select {
+  min-height: 38px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.geo-button {
+  min-height: 38px;
+  padding: 8px 11px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.metro-hint,
+.detection-success {
+  margin: 8px 0 0;
+  color: #7b8981;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.detection-success {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--green);
+  font-weight: 600;
+}
+
+.spin {
+  animation: spin 900ms linear infinite;
+}
+
 .participant-list {
   display: grid;
   gap: 8px;
@@ -542,6 +596,18 @@ select:focus-visible {
   appearance: none;
   font-size: 11px;
   text-overflow: ellipsis;
+}
+
+.participant-locate {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  color: var(--green);
+  background: #edf4e7;
+}
+
+.participant-locate:not(:disabled):hover {
+  background: #dfeedd;
 }
 
 .participant-remove {
@@ -1048,7 +1114,7 @@ select:focus-visible {
 
 .session-summary {
   display: grid;
-  grid-template-columns: 1.15fr 1fr 1fr 1.35fr;
+  grid-template-columns: 1.15fr 1.15fr 1fr 1fr 1.35fr;
   margin-bottom: 22px;
   padding: 18px 0;
   background: #fff;
@@ -1942,12 +2008,16 @@ select:focus-visible {
     padding: 12px 20px;
   }
 
-  .summary-item:nth-child(2) {
+  .summary-item:nth-child(2n) {
     border-right: 0;
   }
 
-  .summary-item:nth-child(-n+2) {
+  .summary-item:nth-child(-n+4) {
     border-bottom: 1px solid #e8ebe5;
+  }
+
+  .summary-item:last-child {
+    border-right: 0;
   }
 
   .activity-card {
@@ -2135,6 +2205,18 @@ select:focus-visible {
     grid-template-columns: 1fr;
   }
 
+  .metro-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .geo-button {
+    width: 100%;
+  }
+
+  .participant-locate {
+    width: 24px;
+  }
+
   .select-wrap {
     border-top: 1px solid #e5e8e2;
     border-left: 0;
@@ -2233,7 +2315,7 @@ select:focus-visible {
   }
 
   .summary-item,
-  .summary-item:nth-child(2) {
+  .summary-item:nth-child(2n) {
     padding: 11px 16px;
     border-right: 0;
     border-bottom: 1px solid #e8ebe5;
